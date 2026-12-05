@@ -19,14 +19,23 @@ export async function token(): Promise<string> {
     if (!id) localStorage.setItem("mystery-demo-id", (id = `demo-${crypto.randomUUID()}`));
     return id;
   }
+  const guest = localStorage.getItem("mystery-guest");
+  if (guest) return guest;
   const c = browserClient()!;
   const { data } = await c.auth.getSession();
   if (data.session) return data.session.access_token;
-  pending ??= c.auth.signInAnonymously().then(({ data, error }) => {
-    pending = null;
-    if (error || !data.session) throw new ApiError(error?.message ?? "Could not start an anonymous session", 401, "auth");
-    return data.session.access_token;
-  });
+  pending ??= c.auth
+    .signInAnonymously()
+    .then(async ({ data, error }) => {
+      if (data.session) return data.session.access_token;
+      // Anonymous sign-in disabled or unavailable: fall back to a server-signed guest id.
+      const res = await fetch("/api/guest", { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.token) throw new ApiError(error?.message ?? "Could not start an anonymous session", 401, "auth");
+      localStorage.setItem("mystery-guest", json.token);
+      return json.token as string;
+    })
+    .finally(() => (pending = null));
   return pending;
 }
 

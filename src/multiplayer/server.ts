@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { catalog, getCase } from "@/cases";
 import { initialPrivate, initialState, reduce } from "@/game-engine/reducer";
@@ -74,7 +75,15 @@ function supabaseStore(): Store {
 
 const store: Store = LIVE ? supabaseStore() : memoryStore();
 
-/** Anonymous identity: a verified Supabase JWT in live mode, a local random id in demo mode. */
+const sign = (id: string) => createHmac("sha256", process.env.SERVER_SECRET ?? "").update(id).digest("base64url");
+/** Fallback identity when Supabase anonymous sign-in is unavailable: a server-signed random id. */
+export function guestToken() {
+  if (!process.env.SERVER_SECRET) throw new HttpError(503, "Server is missing SERVER_SECRET");
+  const id = randomUUID();
+  return `g.${id}.${sign(id)}`;
+}
+
+/** Anonymous identity: a verified Supabase JWT (or signed guest id) in live mode, a local random id in demo mode. */
 export async function userId(req: Request): Promise<string> {
   const h = req.headers.get("authorization") ?? "";
   const token = h.startsWith("Bearer ") ? h.slice(7) : "";
@@ -83,6 +92,12 @@ export async function userId(req: Request): Promise<string> {
     throw new HttpError(401, "Missing player id");
   }
   if (!token) throw new HttpError(401, "Missing session");
+  if (token.startsWith("g.")) {
+    const [, id, mac] = token.split(".");
+    const ok = !!id && !!mac && mac.length === sign(id).length && timingSafeEqual(Buffer.from(mac), Buffer.from(sign(id)));
+    if (!ok || !process.env.SERVER_SECRET) throw new HttpError(401, "Your session is invalid — refresh to continue");
+    return id;
+  }
   const { data, error } = await sb!.auth.getClaims(token);
   if (error || !data?.claims?.sub) throw new HttpError(401, "Your session expired — refresh to continue");
   return data.claims.sub;
