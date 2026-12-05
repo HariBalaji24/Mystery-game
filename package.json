@@ -3,24 +3,53 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "cases:sync": "node scripts/sync-cases.mjs",
+    "predev": "npm run cases:sync && node scripts/icons.mjs",
     "dev": "next dev",
+    "prebuild": "npm run cases:sync && node scripts/icons.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource/cormorant-garamond": "5.3.0",
+    "@sentry/nextjs": "11.23.0",
+    "@supabase/supabase-js": "2.120.0",
+    "@tanstack/react-query": "5.108.4",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "lucide-react": "1.87.0",
+    "motion": "15.0.1",
     "next": "16.5.0",
+    "qrcode": "1.5.4",
+    "radix-ui": "1.8.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "sharp": "0.35.6",
+    "sonner": "2.0.8",
+    "tailwind-merge": "3.7.3",
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
+    "@types/node": "22.20.7",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.16.0",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated before dev/build
+/public/icon-*.png
+/src/app/icon.png
+/src/app/apple-icon.png
+/test-results
+/playwright-report
+.server_secret
